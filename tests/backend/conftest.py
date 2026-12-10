@@ -1,17 +1,33 @@
 """
 Pytest configuration and fixtures for backend API tests.
 """
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
+# Send runtime writes (tasks, purchase orders) to a throwaway directory.
+# Must be set before `store` is imported, because it reads STATE_DIR at import time.
+os.environ["STATE_DIR"] = tempfile.mkdtemp(prefix="inventory-test-state-")
 
 # Add server directory to path
 server_path = Path(__file__).parent.parent.parent / "server"
 sys.path.insert(0, str(server_path))
 
 from main import app
+import store
+
+
+@pytest.fixture(autouse=True)
+def clean_state():
+    """Start every test with no tasks, purchase orders or restock orders."""
+    store.tasks.reset()
+    store.purchase_orders.reset()
+    store.restock_orders.reset()
+    yield
 
 
 @pytest.fixture

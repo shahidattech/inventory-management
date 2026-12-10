@@ -23,6 +23,8 @@ class TestDemandEndpoints:
             assert "item_name" in forecast
             assert "current_demand" in forecast
             assert "forecasted_demand" in forecast
+            assert forecast["unit_cost"] > 0
+            assert forecast["lead_time_days"] > 0
             assert "trend" in forecast
             assert "period" in forecast
 
