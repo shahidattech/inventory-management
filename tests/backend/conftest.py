@@ -23,9 +23,10 @@ import store
 
 @pytest.fixture(autouse=True)
 def clean_state():
-    """Start every test with no tasks and no purchase orders."""
+    """Start every test with no tasks, purchase orders or restock orders."""
     store.tasks.reset()
     store.purchase_orders.reset()
+    store.restock_orders.reset()
     yield
 
 

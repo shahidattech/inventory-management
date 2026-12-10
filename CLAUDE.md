@@ -29,7 +29,7 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 - **Frontend**: Vue 3 + Composition API + Vite (port 3000)
 - **Backend**: Python FastAPI (port 8001)
 - **Data**: JSON files in `server/data/` loaded via `server/mock_data.py` (read-only)
-- **Writable state**: tasks and purchase orders persist via `server/store.py` to `server/state/` (gitignored; override with `STATE_DIR`)
+- **Writable state**: tasks, purchase orders and restock orders persist via `server/store.py` to `server/state/` (gitignored; override with `STATE_DIR`)
 - **API access**: client calls same-origin `/api`, which Vite proxies to :8001 (`API_PROXY_TARGET` / `VITE_API_BASE_URL` to change)
 
 ## Quick Start
@@ -59,6 +59,8 @@ npm install && npm run dev
 - `GET /api/reports/quarterly`, `/api/reports/monthly-trends`
 - `GET|POST /api/tasks`, `PATCH|DELETE /api/tasks/{id}` - PATCH toggles pending/completed
 - `POST /api/purchase-orders`, `GET /api/purchase-orders/{backlog_item_id}` - one PO per backlog item (409 on duplicate)
+- `GET /api/restocking/recommendations?budget=` - greedy plan over demand forecasts (growth = forecast - current; increasing trend first; last item may be partial)
+- `GET|POST /api/restock-orders` - POST takes only `{budget}`; server recomputes the plan. Lead time = slowest item. Shown in Orders tab "Submitted Orders"
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.
@@ -66,6 +68,7 @@ npm install && npm run dev
 3. Update Pydantic models when changing JSON data structure
 4. Inventory filters don't support month (no time dimension). Quarters (`Q1-2026` etc.) work for any year
 5. Revenue goals: $800K/month single, $9.6M YTD all months
+6. Restock orders are purchases, kept separate from customer `orders` so revenue KPIs are unaffected
 
 ## File Locations
 - Views: `client/src/views/*.vue`

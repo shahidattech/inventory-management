@@ -1,5 +1,5 @@
 """
-Small JSON-file persistence for data the API writes at runtime (tasks, purchase orders).
+Small JSON-file persistence for data the API writes at runtime (tasks, purchase orders, restock orders).
 
 The read-only demo datasets in data/ are loaded once by mock_data.py and never modified.
 Writable collections live in a separate state directory (default: server/state/, gitignored)
@@ -96,3 +96,4 @@ class JsonCollection:
 
 tasks = JsonCollection("tasks.json")
 purchase_orders = JsonCollection("purchase_orders.json", seed_filename="purchase_orders.json")
+restock_orders = JsonCollection("restock_orders.json")

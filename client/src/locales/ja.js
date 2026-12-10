@@ -7,6 +7,7 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     backlog: 'バックログ',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -107,6 +108,14 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: {
+      title: '送信済み発注',
+      empty: '補充発注はまだありません。',
+      goToRestocking: '補充発注で計画する',
+      orderId: '発注ID',
+      leadTime: 'リードタイム',
+      submitted: '送信済み'
+    },
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
@@ -325,6 +334,38 @@ export default {
     submitting: '作成中...',
     loadError: '発注書を読み込めませんでした。',
     saveError: '発注書を作成できませんでした。'
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '需要予測に基づき、予算内で補充発注を計画します',
+    budget: '予算',
+    budgetHint: '{max} で需要が増加しているすべての品目を補充できます',
+    plannedSpend: '発注予定額',
+    remaining: '残予算',
+    leadTime: '最長リードタイム',
+    days: '{count}日',
+    recommended: '推奨品目',
+    notFunded: '予算外の品目',
+    notFundedHint: '予算を増やすと追加されます',
+    noItems: '予算を増やすと推奨品目が表示されます。',
+    partial: '一部',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    placed: '発注 {id} を送信しました。納品予定日 {date}。',
+    viewOrders: '注文で確認',
+    loadError: '推奨品目を読み込めませんでした。',
+    orderError: '発注できませんでした。',
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      trend: '傾向',
+      quantity: '数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
+    }
   },
 
   // Language

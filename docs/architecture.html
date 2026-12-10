@@ -264,6 +264,8 @@
       <tr><td><span class="tag get">GET</span></td><td><code>/api/reports/quarterly · monthly-trends</code></td><td>Aggregated from orders at request time</td><td>Reports</td></tr>
       <tr><td><span class="tag get">GET</span> <span class="tag post">POST</span></td><td><code>/api/tasks</code> · <code>PATCH/DELETE /{id}</code></td><td>Persisted tasks (PATCH toggles status)</td><td>Tasks modal</td></tr>
       <tr><td><span class="tag post">POST</span> <span class="tag get">GET</span></td><td><code>/api/purchase-orders</code> · <code>/{backlog_item_id}</code></td><td>One persisted PO per backlog item</td><td>PurchaseOrderModal</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/restocking/recommendations?budget=</code></td><td>Budget plan over demand forecasts (priority-greedy, partial last item)</td><td>Restocking</td></tr>
+      <tr><td><span class="tag post">POST</span> <span class="tag get">GET</span></td><td><code>/api/restock-orders</code></td><td>Persisted restock orders. The server recomputes the plan from the budget, and lead time is the slowest item's.</td><td>Restocking, Orders (Submitted Orders)</td></tr>
     </table>
   </div>
 </section>
@@ -301,6 +303,8 @@
         <tr><td><code>Spending.vue</code></td><td>Finance: monthly, categories, transactions</td></tr>
         <tr><td><code>Demand.vue</code></td><td>Demand forecast trends</td></tr>
         <tr><td><code>Reports.vue</code></td><td>Quarterly and monthly trend reports</td></tr>
+        <tr><td><code>Restocking.vue</code></td><td>Budget slider, recommended restock items and Place Order</td></tr>
+        <tr><td><code>Backlog.vue</code></td><td>Inventory shortages by priority</td></tr>
       </table>
     </div>
     <div class="card">

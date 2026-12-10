@@ -7,6 +7,7 @@ export default {
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     backlog: 'Backlog',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -107,6 +108,14 @@ export default {
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
+    submittedOrders: {
+      title: 'Submitted Orders',
+      empty: 'No restocking orders yet.',
+      goToRestocking: 'Plan one in Restocking',
+      orderId: 'Order ID',
+      leadTime: 'Lead Time',
+      submitted: 'Submitted'
+    },
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
@@ -325,6 +334,38 @@ export default {
     submitting: 'Creating...',
     loadError: 'Could not load this purchase order.',
     saveError: 'Could not create the purchase order.'
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Plan restock orders from the demand forecast within your budget',
+    budget: 'Budget',
+    budgetHint: 'Up to {max} restocks every item with growing demand',
+    plannedSpend: 'Planned Spend',
+    remaining: 'Remaining',
+    leadTime: 'Longest Lead Time',
+    days: '{count} days',
+    recommended: 'Recommended Items',
+    notFunded: 'Not Covered by Budget',
+    notFundedHint: 'Raise the budget to include these',
+    noItems: 'Increase the budget to see recommendations.',
+    partial: 'Partial',
+    placeOrder: 'Place Order',
+    placing: 'Placing...',
+    placed: 'Order {id} submitted. Expected delivery {date}.',
+    viewOrders: 'View in Orders',
+    loadError: 'Could not load recommendations.',
+    orderError: 'Could not place the order.',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      trend: 'Trend',
+      quantity: 'Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time'
+    }
   },
 
   // Language
