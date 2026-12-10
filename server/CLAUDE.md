@@ -135,9 +135,10 @@ def get_item(item_id: str):
 ### Mock Data Management
 
 **Pattern:**
-- Load all data from JSON files at startup
-- Data lives in memory during server runtime
-- Changes don't persist (restart reloads from files)
+- Read-only demo data (`data/*.json`) loads once at startup via `mock_data.py`
+- Data written by the API (tasks, purchase orders) goes through `store.py`, which persists
+  each collection to `state/<name>.json` (gitignored). `STATE_DIR` overrides the location
+- Never write to `data/` at runtime: this repo is public, so UI clicks must not dirty tracked files
 - Keep JSON files well-formatted and validated
 
 **Adding New Data:**
@@ -155,8 +156,8 @@ def get_item(item_id: str):
 ### CORS Configuration
 
 **Development:**
-- Allow all origins during development (`allow_origins=["*"]`)
-- Useful for frontend dev server on different port
+- Allowed origins come from `CORS_ORIGINS` (comma-separated), defaulting to `http://localhost:3000,http://127.0.0.1:3000`
+- The Vite dev server proxies `/api`, so browser requests are same-origin in dev and CORS rarely matters
 
 **Production:**
 - Restrict to specific origins only
@@ -272,7 +273,7 @@ server/
 
 **Current State:**
 - No authentication (demo only)
-- CORS allows all origins
+- CORS restricted to `CORS_ORIGINS`
 - No rate limiting
 - No input validation beyond types
 - Suitable for local development only

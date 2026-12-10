@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    backlog: 'Backlog',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -302,6 +303,28 @@ export default {
     dueDate: 'Due Date',
     addTask: 'Add Task',
     noTasks: 'No tasks yet. Add your first task above!'
+  },
+
+  // Purchase orders
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    supplier: 'Supplier',
+    supplierPlaceholder: 'Supplier name',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    total: 'Total',
+    expectedDelivery: 'Expected Delivery',
+    notes: 'Notes',
+    notesPlaceholder: 'Optional notes for the supplier',
+    status: 'Status',
+    created: 'Created',
+    shortage: 'Shortage',
+    units: 'units',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    loadError: 'Could not load this purchase order.',
+    saveError: 'Could not create the purchase order.'
   },
 
   // Language

@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    backlog: 'バックログ',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -302,6 +303,28 @@ export default {
     dueDate: '期限',
     addTask: 'タスクを追加',
     noTasks: 'タスクがありません。上記からタスクを追加してください！'
+  },
+
+  // Purchase orders
+  purchaseOrder: {
+    createTitle: '発注書を作成',
+    viewTitle: '発注書',
+    supplier: '仕入先',
+    supplierPlaceholder: '仕入先名',
+    quantity: '数量',
+    unitCost: '単価',
+    total: '合計',
+    expectedDelivery: '納品予定日',
+    notes: '備考',
+    notesPlaceholder: '仕入先への備考（任意）',
+    status: 'ステータス',
+    created: '作成日',
+    shortage: '不足数',
+    units: '個',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    loadError: '発注書を読み込めませんでした。',
+    saveError: '発注書を作成できませんでした。'
   },
 
   // Language

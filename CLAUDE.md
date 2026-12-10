@@ -28,7 +28,9 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 ## Stack
 - **Frontend**: Vue 3 + Composition API + Vite (port 3000)
 - **Backend**: Python FastAPI (port 8001)
-- **Data**: JSON files in `server/data/` loaded via `server/mock_data.py`
+- **Data**: JSON files in `server/data/` loaded via `server/mock_data.py` (read-only)
+- **Writable state**: tasks and purchase orders persist via `server/store.py` to `server/state/` (gitignored; override with `STATE_DIR`)
+- **API access**: client calls same-origin `/api`, which Vite proxies to :8001 (`API_PROXY_TARGET` / `VITE_API_BASE_URL` to change)
 
 ## Quick Start
 
@@ -54,18 +56,21 @@ npm install && npm run dev
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET /api/reports/quarterly`, `/api/reports/monthly-trends`
+- `GET|POST /api/tasks`, `PATCH|DELETE /api/tasks/{id}` - PATCH toggles pending/completed
+- `POST /api/purchase-orders`, `GET /api/purchase-orders/{backlog_item_id}` - one PO per backlog item (409 on duplicate)
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.
 2. Validate dates before `.getMonth()` calls
 3. Update Pydantic models when changing JSON data structure
-4. Inventory filters don't support month (no time dimension)
+4. Inventory filters don't support month (no time dimension). Quarters (`Q1-2026` etc.) work for any year
 5. Revenue goals: $800K/month single, $9.6M YTD all months
 
 ## File Locations
 - Views: `client/src/views/*.vue`
 - API Client: `client/src/api.js`
-- Backend: `server/main.py`, `server/mock_data.py`
+- Backend: `server/main.py`, `server/mock_data.py`, `server/store.py`
 - Data: `server/data/*.json`
 - Styles: `client/src/App.vue`
 

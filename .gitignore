@@ -51,5 +51,8 @@ logs/
 # Playwright MCP artifacts
 .playwright-mcp/
 
+# Runtime state written by the API (tasks, purchase orders)
+server/state/
+
 # Environment variables
 .env

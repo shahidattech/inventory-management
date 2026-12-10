@@ -1,18 +1,30 @@
-from fastapi import FastAPI, HTTPException
+import os
+import re
+import uuid
+from datetime import datetime
+from typing import List, Literal, Optional
+
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Optional
-from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from pydantic import BaseModel, Field
+
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions
+import store
 
 app = FastAPI(title="Factory Inventory Management System")
 
-# Quarter mapping for date filtering
-QUARTER_MAP = {
-    'Q1-2025': ['2025-01', '2025-02', '2025-03'],
-    'Q2-2025': ['2025-04', '2025-05', '2025-06'],
-    'Q3-2025': ['2025-07', '2025-08', '2025-09'],
-    'Q4-2025': ['2025-10', '2025-11', '2025-12']
-}
+# Quarters arrive as "Q<1-4>-<YYYY>" and are expanded to their three months for any year,
+# so the filter keeps working when the dataset moves past 2025.
+QUARTER_PATTERN = re.compile(r'^Q([1-4])-(\d{4})$')
+
+def quarter_months(quarter: str) -> Optional[List[str]]:
+    """Return ['YYYY-MM', ...] for a quarter like 'Q3-2025', or None if it is not a quarter."""
+    match = QUARTER_PATTERN.match(quarter)
+    if not match:
+        return None
+    q, year = int(match.group(1)), match.group(2)
+    first_month = (q - 1) * 3 + 1
+    return [f"{year}-{m:02d}" for m in range(first_month, first_month + 3)]
 
 def filter_by_month(items: list, month: Optional[str]) -> list:
     """Filter items by month/quarter based on order_date field"""
@@ -21,8 +33,8 @@ def filter_by_month(items: list, month: Optional[str]) -> list:
 
     if month.startswith('Q'):
         # Handle quarters
-        if month in QUARTER_MAP:
-            months = QUARTER_MAP[month]
+        months = quarter_months(month)
+        if months:
             return [item for item in items if any(m in item.get('order_date', '') for m in months)]
     else:
         # Direct month match
@@ -46,13 +58,22 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
 
     return filtered
 
-# CORS middleware
+# CORS: only the origins listed in CORS_ORIGINS (comma-separated) may call the API from a browser.
+# The default covers the Vite dev server. In dev the client normally goes through Vite's /api proxy
+# (same origin), so CORS only matters when the frontend is served from somewhere else.
+# No cookies or auth headers are used, so credentials stay disabled.
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
 )
 
 # Data models
@@ -100,6 +121,7 @@ class BacklogItem(BaseModel):
     days_delayed: int
     priority: str
     has_purchase_order: Optional[bool] = False
+    purchase_order_id: Optional[str] = None
 
 class PurchaseOrder(BaseModel):
     id: str
@@ -114,11 +136,25 @@ class PurchaseOrder(BaseModel):
 
 class CreatePurchaseOrderRequest(BaseModel):
     backlog_item_id: str
-    supplier_name: str
-    quantity: int
-    unit_cost: float
-    expected_delivery_date: str
-    notes: Optional[str] = None
+    supplier_name: str = Field(min_length=1, max_length=200)
+    quantity: int = Field(gt=0)
+    unit_cost: float = Field(gt=0)
+    expected_delivery_date: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+class Task(BaseModel):
+    id: str
+    title: str
+    priority: Literal['high', 'medium', 'low']
+    dueDate: str
+    status: Literal['pending', 'completed']
+    created_date: str
+
+class CreateTaskRequest(BaseModel):
+    # Field names match what TasksModal.vue sends (camelCase dueDate).
+    title: str = Field(min_length=1, max_length=200)
+    priority: Literal['high', 'medium', 'low'] = 'medium'
+    dueDate: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
 
 # API endpoints
 @app.get("/")
@@ -174,8 +210,10 @@ def get_backlog():
     for item in backlog_items:
         item_dict = dict(item)
         # Check if this backlog item has a purchase order
-        has_po = any(po["backlog_item_id"] == item["id"] for po in purchase_orders)
-        item_dict["has_purchase_order"] = has_po
+        po = store.purchase_orders.find(backlog_item_id=item["id"])
+        item_dict["has_purchase_order"] = po is not None
+        # The dashboard toggles "Create PO" / "View PO" on this id.
+        item_dict["purchase_order_id"] = po["id"] if po else None
         result.append(item_dict)
     return result
 
@@ -303,6 +341,70 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+# ---------- Purchase orders (persisted via store) ----------
+
+@app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
+def create_purchase_order(request: CreatePurchaseOrderRequest):
+    """Create a purchase order for a backlog item. One PO per backlog item."""
+    if not any(item["id"] == request.backlog_item_id for item in backlog_items):
+        raise HTTPException(status_code=404, detail=f"Backlog item {request.backlog_item_id} not found")
+    if store.purchase_orders.find(backlog_item_id=request.backlog_item_id):
+        raise HTTPException(status_code=409, detail=f"Backlog item {request.backlog_item_id} already has a purchase order")
+
+    po = {
+        "id": f"PO-{uuid.uuid4().hex[:8].upper()}",
+        **request.model_dump(),
+        "status": "pending",
+        "created_date": datetime.now().isoformat(timespec="seconds"),
+    }
+    return store.purchase_orders.insert(po)
+
+@app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
+def get_purchase_order_by_backlog_item(backlog_item_id: str):
+    """Get the purchase order raised for a backlog item."""
+    po = store.purchase_orders.find(backlog_item_id=backlog_item_id)
+    if not po:
+        raise HTTPException(status_code=404, detail=f"No purchase order for backlog item {backlog_item_id}")
+    return po
+
+# ---------- Tasks (persisted via store) ----------
+# The UI merges these with the mock user's hard-coded tasks (numeric ids), so API task ids
+# are prefixed strings to guarantee they never collide.
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """List tasks, newest first."""
+    return store.tasks.all()
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a pending task."""
+    task = {
+        "id": f"task-{uuid.uuid4().hex[:12]}",
+        "title": request.title.strip(),
+        "priority": request.priority,
+        "dueDate": request.dueDate,
+        "status": "pending",
+        "created_date": datetime.now().isoformat(timespec="seconds"),
+    }
+    return store.tasks.insert(task, at_start=True)
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: str):
+    """Flip a task between pending and completed (the client sends no body)."""
+    task = store.tasks.find(id=task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    new_status = "pending" if task["status"] == "completed" else "completed"
+    return store.tasks.update(task_id, {"status": new_status})
+
+@app.delete("/api/tasks/{task_id}", status_code=204)
+def delete_task(task_id: str):
+    """Delete a task."""
+    if not store.tasks.delete(task_id):
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    return Response(status_code=204)
 
 if __name__ == "__main__":
     import uvicorn
